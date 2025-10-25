@@ -1,0 +1,23 @@
+canvas {
+  display: block;
+  margin: 0 auto;
+    max-width: 100%;
+    background-color: #2e3b4e;
+    border-radius: 15px;
+    padding: 15px;
+}
+body {
+    background-color: #1e1e2f;
+    color: #e0e0e0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;           
+    text-align: center;
+    padding: 20px;  
+}
+canvas {
+    margin: 40px auto;
+}
+
+canvas:hover {
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+    transition: box-shadow 0.3s ease-in-out;
+}

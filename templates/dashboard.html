@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Energy Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #1e1e2f;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-top: 40px;
+        }
+
+        .card {
+            background-color: #2e3b4e;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 18px rgba(0,0,0,0.5);
+        }
+
+        canvas {
+            width: 100%;
+            max-height: 300px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Energy Dashboard</h1>
+
+    <div class="dashboard">
+
+        <div class="card">
+            <h2>Weekly Energy Usage (kWh)</h2>
+            <canvas id="weeklyChart"></canvas>
+        </div>
+
+        <div class="card">
+            <h2>Hourly Consumption</h2>
+            <canvas id="hourlyChart"></canvas>
+        </div>
+
+        <div class="card">
+            <h2>Peak Energy Day</h2>
+            <p id="peakdays"></p>
+        </div>
+        <div class="card">
+            <h2>Weekly Energy Usage (kWh)</h2>
+            <select id="chartTypeSelector">
+                <option value="bar">Bar Chart</option>
+                <option value="line">Line Chart</option>
+                <option value="pie">Pie Chart</option>
+            </select>
+            <canvas id="weeklyChartDynamic"></canvas>
+        </div>
+        <div class="card">
+            <h2>Energy-saving ideas/tips</h2>
+            <p id="energyTips"></p>
+        </div>
+        <div class="stats">
+            <div class="card">
+                <h3> Total Usage</h3>
+                <p id="totalusage"></p>
+            </div>
+            <div class="card">
+                <h3> Average Daily Usage</h3>
+                <p id="averagedailyusage"></p>
+            </div>
+            <div class="card">
+                <h3> Peak Day</h3>
+                <p id="peakDay"></p>
+            </div>
+            <div class="card">
+                <h3>Peak Hour</h3>
+                <p id="peakHour"></p>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="application/json" id="days-data">
+        {{ days | tojson | safe }}
+    </script>
+    <script type="application/json" id="energy-data">
+        {{ energy_usage | tojson | safe }}
+    </script>
+
+    <script>
+        const days = JSON.parse(document.getElementById('days-data').textContent);
+        const energyUsage = JSON.parse(document.getElementById('energy-data').textContent);
+
+        // compute totals and peaks
+        const totalusage = energyUsage.reduce((a, b) => a + b, 0);
+        document.getElementById('totalusage').textContent = `${totalusage} kWh`;
+
+        const averagedailyusage = (totalusage / energyUsage.length).toFixed(2);
+        document.getElementById('averagedailyusage').textContent = `${averagedailyusage} kWh`;
+
+        const maxUsage = Math.max(...energyUsage);
+        const peakDay = days[energyUsage.indexOf(maxUsage)];
+        // set both possible elements if present
+        const peakDayEl = document.getElementById('peakDay');
+        if (peakDayEl) peakDayEl.textContent = `${peakDay} (${maxUsage} kWh)`;
+        const peakDaysEl = document.getElementById('peakdays');
+        if (peakDaysEl) peakDaysEl.textContent = `${peakDay} (${maxUsage} kWh)`;
+
+        const hourlyData = Array.from({ length: 24 }, () => Math.floor(Math.random() * 3) + 1);
+        const maxHourlyUsage = Math.max(...hourlyData);
+        const peakHour = hourlyData.indexOf(maxHourlyUsage);
+        const peakHourEl = document.getElementById('peakHour');
+        if (peakHourEl) peakHourEl.textContent = `${peakHour}:00 (${maxHourlyUsage} kWh)`;
+
+        // energy saving tips
+        // energy saving tips
+const energyTips = [
+    "Did you know? Using LED bulbs can save up to 80% energy compared to traditional incandescent bulbs.",
+    "Did you know? Electric heaters consume more energy! Consider using programmable thermostats to optimize heating schedules.",
+    "It's important to set your thermostat lower in winter and higher in summer to save energy.",
+    "Unplug devices when not in use to prevent phantom energy consumption.",
+];
+
+function showRandomTip() {
+    const randomTip = energyTips[Math.floor(Math.random() * energyTips.length)];
+    document.getElementById('energyTips').textContent = randomTip;
+}
+
+// show a tip on page load
+showRandomTip();
+// refresh tip every 15 seconds
+setInterval(showRandomTip, 15000);
+    
+        let weeklyChart;
+
+        function renderWeeklyChart(type) {
+            const ctx = document.getElementById('weeklyChartDynamic').getContext('2d');
+            if (weeklyChart) {
+                weeklyChart.destroy();
+            }
+            weeklyChart = new Chart(ctx, {
+                type: type,
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Energy Usage (kWh)',
+                        data: energyUsage,
+                        backgroundColor: [
+                            'rgba(75, 192, 192, 0.6)',
+                            'rgba(54, 162, 235, 0.6)',
+                            'rgba(255, 206, 86, 0.6)',
+                            'rgba(255, 99, 132, 0.6)',
+                            'rgba(153, 102, 255, 0.6)',
+                            'rgba(255, 159, 64, 0.6)',
+                            'rgba(99, 255, 132, 0.6)'
+                        ],
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 1,
+                        fill: type === 'line' ? true : false,
+                        tension: 0.4
+                    }]
+    
+                },
+                options: {
+                    scales: {
+                        x: { ticks: { color: '#e0e0e0' }, grid: { color: '#333' } },
+                        y: { ticks: { color: '#e0e0e0' }, grid: { color: '#333' } }
+                    },
+                    plugins: { legend: { labels: { color: '#e0e0e0' } } }
+                }
+            });
+        }
+ 
+        //render initial chart
+        renderWeeklyChart('bar');
+        //listen for chart type changes
+        document.getElementById('chartTypeSelector').addEventListener('change', function(e) {
+            renderWeeklyChart(e.target.value);
+        });
+
+        // hourly chart
+        const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
+        new Chart(hourlyCtx, {
+            type: 'line',
+            data: {
+                labels: Array.from({ length: 24 }, (_, i) => `${i}:00`),
+                datasets: [{
+                    label: 'Hourly Usage (kWh)',
+                    data: hourlyData,
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    backgroundColor: 'rgba(255, 99, 132, 0.4)',
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                scales: {
+                    x: { ticks: { color: '#e0e0e0' }, grid: { color: '#333' } },
+                    y: { ticks: { color: '#e0e0e0' }, grid: { color: '#333' } }
+                },
+                plugins: { legend: { labels: { color: '#e0e0e0' } } }
+            }
+        });
+    </script>
+</body>
+</html>
